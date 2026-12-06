@@ -1,5 +1,7 @@
 # The Compactor
 
+[![CI](https://github.com/Mackery6969/The-Compactor/actions/workflows/ci.yml/badge.svg)](https://github.com/Mackery6969/The-Compactor/actions/workflows/ci.yml)
+
 Shrink any video, of any length, to a target file size while keeping as much quality as possible.
 It works like 8mb.video, but locally: nothing gets uploaded, there are no length limits, and you can
 run whole folders through it. ffmpeg does the encoding; The Compactor decides how to spend the bytes.
@@ -85,13 +87,34 @@ compactor "D:\Recordings" -r -s 100 -m 500 -q good -j 2 -o "D:\Compressed"
 ## Project layout
 
 ```
-src/Compactor.Core   the engine: probing, planning, encoding, size verification
-src/Compactor.App    Windows app (WinForms, dark theme)
-src/Compactor.Cli    command-line tool
-build.ps1            builds both into dist\  (-SelfContained to bundle .NET for other PCs)
+src/Compactor.Core      the engine: probing, planning, encoding, size verification
+src/Compactor.App       Windows app (WinForms, dark theme)
+src/Compactor.Cli       command-line tool
+build.ps1               builds both into dist\  (-SelfContained to bundle .NET for other PCs)
+tests/smoke-test.ps1    makes test videos, compresses them, checks sizes and playback
 ```
+
+Run `.\tests\smoke-test.ps1` after `.\build.ps1` to check a build end to end (needs ffmpeg on PATH).
+
+## CI and releases
+
+Every push to `main` and every pull request is built and smoke-tested on Windows by GitHub Actions;
+the exes are attached to the run. Dependabot opens weekly pull requests to keep the actions (and any
+NuGet packages) up to date.
+
+To publish a release, push a version tag:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+That builds, tests and uploads two zips to a GitHub release: a small one that needs the .NET 10 Desktop
+Runtime, and a standalone one that runs on any 64-bit Windows PC. A tag with a dash, like `v1.1.0-beta`,
+becomes a pre-release.
 
 ## Sharing with friends
 
-`.\build.ps1 -SelfContained` builds exes that don't need .NET installed. Put `ffmpeg.exe` and
-`ffprobe.exe` in the same folder (or a `ffmpeg\` subfolder) and zip it up.
+Send them the standalone zip from a release, or build it yourself with `.\build.ps1 -SelfContained`.
+They also need ffmpeg: `winget install Gyan.FFmpeg`, or put `ffmpeg.exe` and `ffprobe.exe` in the same
+folder as the app (or a `ffmpeg\` subfolder).

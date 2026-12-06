@@ -1,0 +1,63 @@
+name: Release
+
+# Push a version tag to publish a release:
+#   git tag v1.0.0
+#   git push origin v1.0.0
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          ./build.ps1 -Version $version -Output out/app
+          ./build.ps1 -Version $version -Output out/standalone -SelfContained
+
+      - name: Install ffmpeg
+        run: choco install ffmpeg --no-progress -y
+
+      - name: Smoke test
+        run: |
+          ./tests/smoke-test.ps1 -Compactor out/app/compactor.exe
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./tests/smoke-test.ps1 -Compactor out/standalone/compactor.exe
+
+      - name: Package
+        run: |
+          $name = "TheCompactor-$env:GITHUB_REF_NAME-win-x64"
+          Copy-Item README.md out/app
+          Copy-Item README.md out/standalone
+          Compress-Archive -Path out/app/* -DestinationPath "$name.zip"
+          Compress-Archive -Path out/standalone/* -DestinationPath "$name-standalone.zip"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $name = "TheCompactor-$env:GITHUB_REF_NAME-win-x64"
+          $notes = @"
+          ## Downloads
+          - **$name-standalone.zip**: runs on any 64-bit Windows 10/11 PC.
+          - **$name.zip**: much smaller, but needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+          Both need **ffmpeg**: run ``winget install Gyan.FFmpeg``, or put ``ffmpeg.exe`` and ``ffprobe.exe`` next to the app.
+          "@
+          $extra = @()
+          if ($env:GITHUB_REF_NAME.Contains('-')) { $extra += '--prerelease' }   # e.g. v1.1.0-beta
+          gh release create $env:GITHUB_REF_NAME "$name.zip" "$name-standalone.zip" `
+            --title "The Compactor $env:GITHUB_REF_NAME" --notes $notes --generate-notes @extra

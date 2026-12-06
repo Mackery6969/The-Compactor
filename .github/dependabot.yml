@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # Actions used by the workflows in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  # NuGet packages in the projects under src/ (none yet; this picks up any that get added)
+  - package-ecosystem: nuget
+    directories: ["/src/*"]
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        patterns: ["*"]
+    commit-message:
+      prefix: deps
