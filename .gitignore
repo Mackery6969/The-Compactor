@@ -1,0 +1,16 @@
+# build output
+bin/
+obj/
+dist/
+
+# editors
+.vs/
+.vscode/
+.idea/
+*.user
+TestResults/
+
+# ffmpeg dropped in for local runs
+ffmpeg/
+ffmpeg.exe
+ffprobe.exe
